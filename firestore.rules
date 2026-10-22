@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /profiles/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.points == 0;
+      // V1 stores points and mission flags in the user's own profile.
+      // These rules prevent reading/editing another user's profile, but a user
+      // could still modify their own score through browser tools. For a public
+      // competitive leaderboard, award points only from a trusted server.
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId;
+      allow delete: if false;
+    }
+
+    match /observations/{observationId} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.description.size() <= 1200
+        && request.resource.data.verified == false;
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#126b50">
+  <meta name="description" content="EcoRadar: explora biodiversidad, comparte observaciones y participa en acciones ambientales.">
+  <title>EcoRadar | Explora y protege</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Saltar al contenido</a>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="EcoRadar inicio">
+      <img src="./icons/ecoradar-192.png" alt="Logo EcoRadar" width="80" height="80">
+      <span><strong>EcoRadar</strong><small data-i18n="tagline">Explora. Aprende. Protege.</small></span>
+    </a>
+    <div class="top-actions">
+      <button id="lang-toggle" class="ghost-btn" type="button" aria-label="Change language">EN</button>
+      <button id="install-btn" class="ghost-btn hidden" type="button" data-i18n="install">Instalar app</button>
+      <button id="signout-btn" class="ghost-btn hidden" type="button" data-i18n="signOut">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section id="auth-view" class="auth-layout">
+      <div class="hero-panel">
+        <p class="eyebrow" data-i18n="schoolProject">PROYECTO ESCOLAR · CIENCIA CIUDADANA</p>
+        <h1 data-i18n="heroTitle">La naturaleza no tiene fronteras.</h1>
+        <p class="hero-copy" data-i18n="heroCopy">Explora especies reales, registra lo que observas y convierte la curiosidad en acción ambiental.</p>
+        <div class="hero-photo" role="img" aria-label="Bosque tropical y biodiversidad"></div>
+        <p class="photo-credit">Fotografía original de [Camila] · EcoRadar 2026</p>
+        <div class="feature-pills"><span data-i18n="featureSpecies">Biodiversidad</span><span data-i18n="featureReports">Observaciones</span><span data-i18n="featureGlobal">Visión global</span></div>
+      </div>
+      <section class="auth-card" aria-labelledby="auth-title">
+        <h2 id="auth-title" data-i18n="welcome">Bienvenido a EcoRadar</h2>
+        <p class="muted" data-i18n="authIntro">Crea una cuenta o inicia sesión para guardar tus observaciones.</p>
+        <div class="field">
+          <label for="auth-email" data-i18n="email">Correo electrónico</label>
+          <input id="auth-email" type="email" autocomplete="email" required placeholder="tu@email.com">
+        </div>
+        <div class="field">
+          <label for="auth-password" data-i18n="password">Contraseña (mínimo 6 caracteres)</label>
+          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required>
+        </div>
+        <div class="auth-buttons">
+          <button id="login-btn" class="primary-btn" type="button" data-i18n="login">Iniciar sesión</button>
+          <button id="register-btn" class="secondary-btn" type="button" data-i18n="register">Crear cuenta</button>
+        </div>
+        <p id="auth-message" class="status-message" role="status" aria-live="polite"></p>
+        <p class="tiny-note" data-i18n="privacyNote">Usa una contraseña única. No publiques información personal ni la ubicación exacta de especies sensibles.</p>
+      </section>
+    </section>
+
+    <section id="app-view" class="hidden">
+      <section class="welcome-strip">
+        <div><p class="eyebrow" data-i18n="yourEcoSpace">TU ESPACIO ECO</p><h1><span data-i18n="hello">¡Hola!</span> <span id="user-name"></span></h1><p class="muted" data-i18n="welcomeBack">Cada observación puede ayudar a aprender más sobre nuestro planeta.</p></div>
+        <div class="points-card"><span class="points-number" id="points-total">0</span><span data-i18n="ecoPoints">EcoPuntos</span></div>
+      </section>
+
+      <nav class="tabs" aria-label="Navegación principal">
+        <button class="tab active" data-tab="explore" data-i18n="tabExplore">Explorar especies</button>
+        <button class="tab" data-tab="report" data-i18n="tabReport">Mis observaciones</button>
+        <button class="tab" data-tab="missions" data-i18n="tabMissions">Misiones</button>
+      </nav>
+
+      <section id="tab-explore" class="tab-panel">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="realData">DATOS DE UNA FUENTE REAL</p><h2 data-i18n="exploreTitle">Explora la biodiversidad</h2><p class="muted" data-i18n="exploreCopy">Busca especies registradas en iNaturalist. Los resultados dependen de los registros disponibles.</p></div></div>
+        <form id="species-search-form" class="search-row">
+          <label class="sr-only" for="species-query" data-i18n="speciesSearchLabel">Nombre común o científico</label>
+          <input id="species-query" type="search" minlength="2" placeholder="Ej. coquí, monarch butterfly..." required>
+          <button class="primary-btn" type="submit" data-i18n="search">Buscar</button>
+        </form>
+        <p class="data-source-note" data-i18n="speciesSource">Fuente: iNaturalist. EcoRadar no confirma identificaciones científicas; consulta las fuentes originales.</p>
+        <p id="species-status" class="status-message" role="status" aria-live="polite"></p>
+        <div id="species-results" class="species-grid"></div>
+      </section>
+
+      <section id="tab-report" class="tab-panel hidden">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="communityScience">CIENCIA CIUDADANA</p><h2 data-i18n="reportTitle">Mis observaciones</h2><p class="muted" data-i18n="reportCopy">Registra algo que observaste. No es un canal de emergencias y los reportes no se consideran verificados automáticamente.</p></div></div>
+        <form id="report-form" class="report-form">
+          <div class="field"><label for="report-title" data-i18n="observationTitle">¿Qué observaste?</label><input id="report-title" maxlength="100" required placeholder="Ej. Residuos plásticos en la playa"></div>
+          <div class="field"><label for="report-category" data-i18n="category">Categoría</label><select id="report-category" required><option value="wildlife" data-i18n="catWildlife">Vida silvestre</option><option value="plant" data-i18n="catPlant">Planta / árbol</option><option value="litter" data-i18n="catLitter">Basura / residuos</option><option value="water" data-i18n="catWater">Agua / contaminación</option><option value="habitat" data-i18n="catHabitat">Hábitat</option><option value="other" data-i18n="catOther">Otro</option></select></div>
+          <div class="field"><label for="report-description" data-i18n="description">Descripción</label><textarea id="report-description" rows="4" maxlength="1200" required placeholder="Describe lo que viste sin incluir datos personales."></textarea></div>
+          <div class="field"><label for="report-location" data-i18n="approxLocation">Lugar aproximado (opcional)</label><input id="report-location" maxlength="120" placeholder="Ej. costa sur de Puerto Rico"></div>
+          <div class="field"><label for="report-photo" data-i18n="photoOptional">Fotografía (opcional)</label><input id="report-photo" type="file" accept="image/*"><p class="help-text" data-i18n="photoHelp">V1 guarda la observación sin subir la foto. Para adjuntar fotos necesitamos configurar un servicio de almacenamiento con reglas y cuotas propias.</p></div>
+          <label class="checkbox-row"><input id="report-consent" type="checkbox" required><span data-i18n="reportConsent">Confirmo que no incluyo información privada y que el reporte describe una observación real.</span></label>
+          <button class="primary-btn" type="submit" data-i18n="submitReport">Guardar observación</button>
+          <p id="report-message" class="status-message" role="status" aria-live="polite"></p>
+        </form>
+        <div class="list-heading"><h3 data-i18n="yourReports">Tus observaciones guardadas</h3><button id="refresh-reports" class="text-btn" type="button" data-i18n="refresh">Actualizar</button></div>
+        <div id="reports-list" class="reports-list"></div>
+      </section>
+
+      <section id="tab-missions" class="tab-panel hidden">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="learnAct">APRENDE Y ACTÚA</p><h2 data-i18n="missionsTitle">Misiones EcoRadar</h2><p class="muted" data-i18n="missionsCopy">Completa actividades educativas. Las misiones se guardan en tu cuenta.</p></div></div>
+        <div class="mission-grid">
+          <article class="mission-card"><span class="mission-number">01</span><h3 data-i18n="missionOneTitle">Explorador de especies</h3><p data-i18n="missionOneCopy">Busca una especie en la sección Explorar y lee su ficha en la fuente original.</p><button class="secondary-btn mission-btn" data-mission="species" type="button" data-i18n="markComplete">Marcar como completada</button><p class="mission-status" id="mission-species-status"></p></article>
+          <article class="mission-card"><span class="mission-number">02</span><h3 data-i18n="missionTwoTitle">Observador responsable</h3><p data-i18n="missionTwoCopy">Guarda una observación real con descripción y categoría.</p><button class="secondary-btn mission-btn" data-mission="report" type="button" data-i18n="markComplete">Marcar como completada</button><p class="mission-status" id="mission-report-status"></p></article>
+          <article class="mission-card"><span class="mission-number">03</span><h3 data-i18n="missionThreeTitle">Piensa globalmente</h3><p data-i18n="missionThreeCopy">Investiga cómo afecta un problema ambiental a dos regiones del mundo y anota tus fuentes fuera de la app.</p><button class="secondary-btn mission-btn" data-mission="global" type="button" data-i18n="markComplete">Marcar como completada</button><p class="mission-status" id="mission-global-status"></p></article>
+        </div>
+        <p class="data-source-note" data-i18n="pointsNote">Los EcoPuntos reconocen la finalización declarada de actividades educativas; no certifican una acción ambiental ni una observación científica.</p>
+      </section>
+    </section>
+    <div id="global-message" class="global-message hidden" role="status" aria-live="polite"></div>
+  </main>
+
+  <footer class="footer"><span>EcoRadar V1</span><span data-i18n="footerText">Proyecto educativo de ciencia ciudadana</span><a href="https://www.inaturalist.org/" target="_blank" rel="noopener noreferrer">iNaturalist</a></footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
