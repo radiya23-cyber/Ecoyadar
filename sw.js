@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "ecoradar-v3-logo";
+const CACHE_NAME = "ecoradar-2-6";
 
 const SHELL = [
   "./",

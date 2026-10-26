@@ -64,11 +64,21 @@
       <nav class="tabs" aria-label="Navegación principal">
         <button class="tab active" data-tab="explore" data-i18n="tabExplore">Explorar especies</button>
         <button class="tab" data-tab="report" data-i18n="tabReport">Mis observaciones</button>
+        <button class="tab" data-tab="collection">Mi colección / Collection</button>
+        <button class="tab" data-tab="map">EcoMapa</button>
         <button class="tab" data-tab="missions" data-i18n="tabMissions">Misiones</button>
       </nav>
 
+      <section class="ecoscan-panel" aria-labelledby="ecoscan-heading">
+        <div class="section-heading"><div><p class="eyebrow">ECOSCAN · SIN IA</p><h2 id="ecoscan-heading">Cámara y comparación de especies</h2><p class="muted">Fotografía un organismo, elige qué observaste y compara tu foto con registros reales de iNaturalist. La aplicación no identifica automáticamente.</p></div></div>
+        <div class="scan-actions"><button id="scan-start" class="primary-btn" type="button">📷 Abrir cámara</button><button id="scan-capture" class="secondary-btn hidden" type="button">Tomar foto</button><button id="scan-stop" class="secondary-btn hidden" type="button">Cerrar cámara</button><label class="secondary-btn scan-upload">Subir fotografía <input id="scan-file" type="file" accept="image/*"></label></div>
+        <video id="scan-video" class="scan-preview hidden" autoplay playsinline muted aria-label="Vista de cámara"></video><canvas id="scan-canvas" class="hidden"></canvas><img id="scan-photo" class="scan-preview hidden" alt="Fotografía capturada para comparar"/>
+        <div class="scan-actions"><button id="scan-retake" class="secondary-btn hidden" type="button">Repetir foto</button><button id="scan-delete" class="secondary-btn hidden" type="button">Eliminar foto</button></div><p id="scan-status" class="status-message" role="status"></p>
+        <div class="scan-actions"><label for="scan-category">Comparar con</label><select id="scan-category"><option value="Plantae">Plantas</option><option value="Aves">Aves</option><option value="Lepidoptera">Mariposas y polillas</option><option value="Insecta">Otros insectos</option><option value="Amphibia">Anfibios</option><option value="Mammalia">Mamíferos</option><option value="Fungi">Hongos</option></select><label for="scan-region">Región</label><select id="scan-region"><option value="pr">Puerto Rico</option><option value="all">Todo el mundo</option></select><label for="scan-color">Color observado (orientativo)</label><select id="scan-color"><option value="">Cualquier color</option><option value="amarillo">Amarillo</option><option value="blanco">Blanco</option><option value="naranja">Naranja</option><option value="azul">Azul</option><option value="verde">Verde</option><option value="rojo">Rojo</option><option value="negro">Negro</option></select><button id="scan-compare" class="primary-btn" type="button">Ver especies para comparar</button></div>
+        <p class="help-text">La fotografía se mantiene en este dispositivo mientras la página esté abierta; no se envía a iNaturalist ni a Firebase.</p>
+      </section>
       <section id="tab-explore" class="tab-panel">
-        <div class="section-heading"><div><p class="eyebrow" data-i18n="realData">DATOS DE UNA FUENTE REAL</p><h2 data-i18n="exploreTitle">Explora la biodiversidad</h2><p class="muted" data-i18n="exploreCopy">Busca especies registradas en iNaturalist. Los resultados dependen de los registros disponibles.</p></div></div>
+        <div id="scan-compare-reference" class="scan-reference hidden"><p><strong>Tu fotografía para comparación visual</strong></p><img id="scan-reference-photo" alt="Fotografía propia para comparar con los resultados"></div><p id="scan-filter-note" class="help-text hidden">Resultados filtrados por grupo y región. El color es una pista para comparar manualmente, no un filtro visual automático ni una identificación.</p><div class="section-heading"><div><p class="eyebrow" data-i18n="realData">DATOS DE UNA FUENTE REAL</p><h2 data-i18n="exploreTitle">Explora la biodiversidad</h2><p class="muted" data-i18n="exploreCopy">Busca especies registradas en iNaturalist. Los resultados dependen de los registros disponibles.</p></div></div>
         <form id="species-search-form" class="search-row">
           <label class="sr-only" for="species-query" data-i18n="speciesSearchLabel">Nombre común o científico</label>
           <input id="species-query" type="search" minlength="2" placeholder="Ej. coquí, monarch butterfly..." required>
@@ -79,6 +89,14 @@
         <div id="species-results" class="species-grid"></div>
       </section>
 
+      <section id="tab-collection" class="tab-panel hidden">
+        <div class="section-heading"><div><p class="eyebrow">DIARIO DE BIODIVERSIDAD</p><h2>Mi colección / My collection</h2><p class="muted">Selecciona una especie de los resultados de EcoScan y guárdala como identificación tentativa. Se guarda el nombre y el enlace científico; las fotos de EcoScan permanecen solo durante esta sesión.</p></div></div>
+        <p id="collection-status" role="status" class="status-message"></p><div id="collection-list" class="reports-list"></div>
+      </section>
+      <section id="tab-map" class="tab-panel hidden">
+        <div class="section-heading"><div><p class="eyebrow">ECOMAPA</p><h2>Mapa de descubrimientos</h2><p class="muted">Solo tus observaciones con ubicación aproximada autorizada aparecen aquí. Nunca mostramos la posición exacta. Los mapas requieren internet.</p></div></div>
+        <div id="eco-map" class="eco-map hidden" role="region" aria-label="Mapa de observaciones aproximadas"></div><p id="map-status" class="status-message"></p>
+      </section>
       <section id="tab-report" class="tab-panel hidden">
         <div class="section-heading"><div><p class="eyebrow" data-i18n="communityScience">CIENCIA CIUDADANA</p><h2 data-i18n="reportTitle">Mis observaciones</h2><p class="muted" data-i18n="reportCopy">Registra algo que observaste. No es un canal de emergencias y los reportes no se consideran verificados automáticamente.</p></div></div>
         <form id="report-form" class="report-form">
@@ -86,6 +104,7 @@
           <div class="field"><label for="report-category" data-i18n="category">Categoría</label><select id="report-category" required><option value="wildlife" data-i18n="catWildlife">Vida silvestre</option><option value="plant" data-i18n="catPlant">Planta / árbol</option><option value="litter" data-i18n="catLitter">Basura / residuos</option><option value="water" data-i18n="catWater">Agua / contaminación</option><option value="habitat" data-i18n="catHabitat">Hábitat</option><option value="other" data-i18n="catOther">Otro</option></select></div>
           <div class="field"><label for="report-description" data-i18n="description">Descripción</label><textarea id="report-description" rows="4" maxlength="1200" required placeholder="Describe lo que viste sin incluir datos personales."></textarea></div>
           <div class="field"><label for="report-location" data-i18n="approxLocation">Lugar aproximado (opcional)</label><input id="report-location" maxlength="120" placeholder="Ej. costa sur de Puerto Rico"></div>
+          <label class="checkbox-row"><input type="checkbox" id="report-use-location"><span>Incluir ubicación aproximada en EcoMapa (opcional, requiere permiso GPS)</span></label>
           <div class="field"><label for="report-photo" data-i18n="photoOptional">Fotografía (opcional)</label><input id="report-photo" type="file" accept="image/*"><p class="help-text" data-i18n="photoHelp">V1 guarda la observación sin subir la foto. Para adjuntar fotos necesitamos configurar un servicio de almacenamiento con reglas y cuotas propias.</p></div>
           <label class="checkbox-row"><input id="report-consent" type="checkbox" required><span data-i18n="reportConsent">Confirmo que no incluyo información privada y que el reporte describe una observación real.</span></label>
           <button class="primary-btn" type="submit" data-i18n="submitReport">Guardar observación</button>
@@ -108,7 +127,9 @@
     <div id="global-message" class="global-message hidden" role="status" aria-live="polite"></div>
   </main>
 
-  <footer class="footer"><span>EcoRadar V1</span><span data-i18n="footerText">Proyecto educativo de ciencia ciudadana</span><a href="https://www.inaturalist.org/" target="_blank" rel="noopener noreferrer">iNaturalist</a></footer>
+  <footer class="footer"><span>EcoRadar 2.6</span><span data-i18n="footerText">Proyecto educativo de ciencia ciudadana</span><a href="https://www.inaturalist.org/" target="_blank" rel="noopener noreferrer">iNaturalist</a></footer>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyo8iZj9wI+vR0=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

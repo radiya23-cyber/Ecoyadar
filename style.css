@@ -790,3 +790,12 @@ h3 {
         transition: none !important
     }
 }
+/* EcoScan 2.0 */
+.ecoscan-panel{margin:1.5rem 0;padding:1.3rem;border:1px solid #86bba0;border-radius:18px;background:rgba(76,153,104,.07)}
+.scan-actions{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin:1rem 0}.scan-actions select{min-height:42px;padding:.5rem;border-radius:8px;max-width:100%}
+.scan-upload{position:relative;overflow:hidden;display:inline-flex;align-items:center;cursor:pointer}.scan-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.scan-preview{display:block;width:100%;max-width:560px;max-height:400px;object-fit:contain;margin:1rem auto;border-radius:14px;background:#10291b}.scan-preview.hidden{display:none}
+
+.scan-reference{border:1px solid #86bba0;border-radius:16px;padding:1rem;margin:1rem 0;background:rgba(76,153,104,.07)}.scan-reference.hidden{display:none}.scan-reference img{display:block;max-height:280px;max-width:100%;object-fit:contain;margin:auto;border-radius:12px}
+
+.eco-map{height:370px;min-height:300px;border-radius:16px;overflow:hidden;border:1px solid #b6d3c4;margin:1rem 0}.species-card .secondary-btn{margin-top:12px}.tabs{flex-wrap:wrap}

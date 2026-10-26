@@ -107,22 +107,61 @@ $("login-btn").addEventListener("click",()=>authAction("login"));
 $("register-btn").addEventListener("click",()=>authAction("register"));
 $("signout-btn").addEventListener("click",async()=>{if(auth)await signOut(auth);});
 document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.tab)));
-function switchTab(tab){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("hidden",p.id!=="tab-"+tab));}
+function switchTab(tab){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("hidden",p.id!=="tab-"+tab));if(tab==="collection")loadCollection();if(tab==="map")setTimeout(loadEcoMap,150);}
+
+
+// EcoScan: captura local; ninguna fotografía se transmite o almacena remotamente.
+let scanStream=null, scanPhotoURL=null, scanSearch=null;
+const scanVideo=$('scan-video'), scanPhoto=$('scan-photo');
+function scanMessage(es,en){setStatus('scan-status',state.lang==='es'?es:en);}
+function stopScan(){if(scanStream){scanStream.getTracks().forEach(track=>track.stop());scanStream=null;}scanVideo.srcObject=null;scanVideo.classList.add('hidden');$('scan-capture').classList.add('hidden');$('scan-stop').classList.add('hidden');}
+$('scan-start').addEventListener('click',async()=>{
+  stopScan();
+  if(!navigator.mediaDevices?.getUserMedia){scanMessage('La cámara requiere HTTPS y un navegador compatible. Usa Subir fotografía.','Camera requires HTTPS and a compatible browser. Use Upload photo.');return;}
+  try{scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});scanVideo.srcObject=scanStream;scanVideo.classList.remove('hidden');$('scan-capture').classList.remove('hidden');$('scan-stop').classList.remove('hidden');await scanVideo.play();scanMessage('Cámara activa. Enfoca el organismo y toma la foto.','Camera ready. Aim and capture.');}
+  catch(err){console.warn('Camera:',err);stopScan();scanMessage('No se pudo abrir la cámara. Revisa el permiso o sube una fotografía.','Cannot open camera. Check permissions or upload a photo.');}
+});
+$('scan-stop').addEventListener('click',stopScan);
+function setScanPhoto(url){if(scanPhotoURL)URL.revokeObjectURL(scanPhotoURL);scanPhotoURL=url;scanPhoto.src=url;scanPhoto.classList.remove('hidden');$('scan-retake').classList.remove('hidden');$('scan-delete').classList.remove('hidden');$('scan-reference-photo').src=url;}
+function clearScanPhoto(){stopScan();if(scanPhotoURL)URL.revokeObjectURL(scanPhotoURL);scanPhotoURL=null;scanPhoto.removeAttribute('src');scanPhoto.classList.add('hidden');$('scan-reference-photo').removeAttribute('src');$('scan-compare-reference').classList.add('hidden');$('scan-retake').classList.add('hidden');$('scan-delete').classList.add('hidden');$('scan-file').value='';}
+$('scan-delete').addEventListener('click',()=>{clearScanPhoto();scanMessage('Foto eliminada de esta sesión.','Photo removed from this session.');});
+$('scan-retake').addEventListener('click',()=>{$('scan-start').click();});
+$('scan-capture').addEventListener('click',()=>{if(!scanStream||!scanVideo.videoWidth)return;const canvas=$('scan-canvas');const scale=Math.min(1,1280/scanVideo.videoWidth);canvas.width=Math.round(scanVideo.videoWidth*scale);canvas.height=Math.round(scanVideo.videoHeight*scale);canvas.getContext('2d').drawImage(scanVideo,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(blob){setScanPhoto(URL.createObjectURL(blob));scanMessage('Foto capturada. Elige una categoría para comparar.','Photo captured. Choose a category to compare.');}},'image/jpeg',.85);stopScan();});
+$('scan-file').addEventListener('change',event=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){scanMessage('Selecciona una imagen válida.','Select a valid image.');return;}setScanPhoto(URL.createObjectURL(file));stopScan();scanMessage('Fotografía cargada solo en este dispositivo.','Photo loaded on this device only.');});
+$('scan-compare').addEventListener('click',()=>{if(!scanPhotoURL){scanMessage('Primero toma o sube una fotografía.','Take or upload a photo first.');return;}$('scan-compare-reference').classList.remove('hidden');scanSearch={taxon:$('scan-category').value,region:$('scan-region').value,color:$('scan-color').value};$('species-query').value=scanSearch.taxon;switchTab('explore');$('scan-filter-note').classList.remove('hidden');$('species-search-form').requestSubmit();scanMessage('Compara visualmente tu foto con las fichas. No es una identificación automática.','Compare your photo with the records. This is not automatic identification.');});
+window.addEventListener('pagehide',()=>{stopScan();if(scanPhotoURL)URL.revokeObjectURL(scanPhotoURL);});
 
 async function searchSpecies(event){
   event.preventDefault();
   const term=$("species-query").value.trim();
+  const activeScan=scanSearch && term===scanSearch.taxon ? scanSearch : null;
+  if(!activeScan){scanSearch=null;$("scan-filter-note").classList.add("hidden");}
   if(term.length<2){setStatus("species-status",t("searchTooShort"),true);return;}
   setStatus("species-status",t("searching"));$("species-results").replaceChildren();
   try{
-    const url="https://api.inaturalist.org/v1/observations/species_counts?"+new URLSearchParams({q:term,per_page:"12",page:"1",order:"desc",order_by:"observations_count"});
+    const params=new URLSearchParams({per_page:"24",page:"1",order:"desc",order_by:"observations_count"});
+    if(activeScan){
+      // Resolver el taxón científico a su ID: no buscar solo una palabra en nombres comunes.
+      const taxonResponse=await fetch("https://api.inaturalist.org/v1/taxa/autocomplete?"+new URLSearchParams({q:activeScan.taxon,per_page:"10"}));
+      if(!taxonResponse.ok)throw new Error("Taxon lookup HTTP "+taxonResponse.status);
+      const taxa=(await taxonResponse.json()).results||[];
+      const match=taxa.find(x=>x.name?.toLowerCase()===activeScan.taxon.toLowerCase());
+      if(!match){setStatus("species-status","No se encontró el grupo taxonómico seleccionado.",true);return;}
+      params.set("taxon_id",String(match.id));
+      if(activeScan.region==="pr"){
+        // Rectángulo aproximado de Puerto Rico e islas cercanas, no coordenadas del usuario.
+        Object.entries({swlat:"17.8",swlng:"-67.4",nelat:"18.6",nelng:"-65.1"}).forEach(([k,v])=>params.set(k,v));
+      }
+      $("scan-filter-note").textContent=(state.lang==="es"?"Grupo: ":"Group: ")+activeScan.taxon+(activeScan.region==="pr"?" · Puerto Rico":" · Global")+(activeScan.color?" · Color observado: "+activeScan.color:"")+". El color no se reconoce automáticamente; compara las fotos manualmente.";
+    }else{params.set("q",term);}
+    const url="https://api.inaturalist.org/v1/observations/species_counts?"+params;
     const response=await fetch(url,{headers:{"Accept":"application/json"}});
     if(!response.ok)throw new Error("iNaturalist HTTP "+response.status);
     const data=await response.json();
-    const results=(data.results||[]).filter(r=>r.taxon);
+    const results=(data.results||[]).filter(r=>r.taxon && r.taxon.rank==="species");
     if(!results.length){setStatus("species-status",t("noResults"));return;}
     setStatus("species-status","");
-    const details=await Promise.all(results.slice(0,9).map(async item=>{
+    const details=await Promise.all(results.slice(0,18).map(async item=>{
       let photo="",photoAttribution="",urlTaxon=item.taxon.default_photo?.attribution||"";
       const taxon=item.taxon;
       if(taxon.default_photo?.medium_url||taxon.default_photo?.square_url)photo=taxon.default_photo.medium_url||taxon.default_photo.square_url;
@@ -139,7 +178,9 @@ async function searchSpecies(event){
       const meta=document.createElement("p");meta.className="species-meta";meta.textContent=`${item.count.toLocaleString()} ${t("observations")}`;
       const credit=document.createElement("p");credit.className="image-credit";credit.textContent=item.photoAttribution?`${t("photoBy")}: ${item.photoAttribution}`:t("noPhoto");
       const link=document.createElement("a");link.href=tx.id?`https://www.inaturalist.org/taxa/${encodeURIComponent(tx.id)}`:"https://www.inaturalist.org/";link.target="_blank";link.rel="noopener noreferrer";link.textContent=t("openSource");
-      body.append(h,sci,meta,credit,link);card.append(img,body);grid.append(card);
+      const saveBtn=document.createElement("button");saveBtn.type="button";saveBtn.className="secondary-btn";saveBtn.textContent=state.lang==="es"?"Guardar en mi colección":"Save to collection";
+      saveBtn.addEventListener("click",async()=>{if(!state.user?.emailVerified){showToast("Verifica tu correo para guardar.");return;}saveBtn.disabled=true;try{await addDoc(collection(db,"observations"),{uid:state.user.uid,title:(tx.preferred_common_name||tx.name).slice(0,100),category:"wildlife",description:("Identificación tentativa: "+tx.name+". Fuente: https://www.inaturalist.org/taxa/"+tx.id).slice(0,1200),approximateLocation:"",photoUploaded:false,verified:false,kind:"species",scientificName:tx.name||"",taxonId:String(tx.id),createdAt:serverTimestamp()});showToast("Especie guardada como identificación tentativa.");loadCollection();}catch(e){console.error(e);showToast("No se pudo guardar; revisa Firestore.");}finally{saveBtn.disabled=false;}});
+      body.append(h,sci,meta,credit,link,saveBtn);card.append(img,body);grid.append(card);
     });
   }catch(err){console.error(err);setStatus("species-status",t("searchError"),true);}
 }
@@ -150,40 +191,134 @@ async function saveReport(event){
   if(!state.user?.emailVerified||!db){setStatus("report-message",t("authRequired"),true);return;}
   const title=$("report-title").value.trim(),description=$("report-description").value.trim();
   if(!title||!description){setStatus("report-message",t("reportTitleRequired"),true);return;}
-  const file=$("report-photo").files?.[0];
-  if(file){setStatus("report-message",t("photoNotUploaded"));}
-  const record={
-    uid:state.user.uid,title,category:$("report-category").value,description,
-    approximateLocation:$("report-location").value.trim(),
-    photoUploaded:false,verified:false,createdAt:serverTimestamp()
-  };
+  const submitButton=$("report-form").querySelector('button[type="submit"]');
+  if(submitButton.disabled)return;
+  submitButton.disabled=true;
+  setStatus("report-message",state.lang==="es"?"Preparando observación…":"Preparing observation…");
   try{
-    await addDoc(collection(db,"observations"),record);
-    $("report-form").reset();setStatus("report-message",t("saved"));await loadReports();await refreshProfile();
-  }catch(err){console.error(err);setStatus("report-message",t("saveError"),true);}
+    let coarseCoords=null;
+    if($("report-use-location")?.checked){
+      if(!navigator.geolocation){setStatus("report-message",state.lang==="es"?"GPS no disponible. Desmarca la casilla de ubicación e inténtalo nuevamente.":"GPS unavailable. Uncheck location and try again.",true);return;}
+      try{
+        const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:60000}));
+        // Solo se guarda una ubicación aproximada, nunca coordenadas exactas.
+        coarseCoords={lat:Math.round(pos.coords.latitude*100)/100,lng:Math.round(pos.coords.longitude*100)/100};
+      }catch(error){setStatus("report-message",state.lang==="es"?"No se pudo obtener la ubicación. Desmarca GPS para guardar sin ubicación.":"Could not get location. Uncheck GPS to save without it.",true);return;}
+    }
+    const record={
+      uid:state.user.uid,title,category:$("report-category").value,description,
+      approximateLocation:$("report-location").value.trim(),
+      photoUploaded:false,verified:false,kind:"field",coarseCoords,createdAt:serverTimestamp()
+    };
+    try{
+      await addDoc(collection(db,"observations"),record);
+    }catch(err){
+      console.error("Firestore write observation:",err);
+      setStatus("report-message",state.lang==="es"
+        ? "No se pudo guardar la observación en Firebase. Revisa conexión y permisos. ("+(err?.code||"error")+")"
+        : "Could not save observation in Firebase. Check connection and permissions. ("+(err?.code||"error")+")",true);
+      return;
+    }
+    const hadPhoto=!!$("report-photo").files?.length;
+    $("report-form").reset();
+    setStatus("report-message",state.lang==="es"
+      ? "Observación guardada en Firebase."+(hadPhoto?" La foto no se subió; solo se guardaron los datos.":"")
+      : "Observation saved in Firebase."+(hadPhoto?" The photo was not uploaded; only the data was saved.":""));
+    // La lectura es independiente del guardado: un fallo de consulta NO significa que
+    // el registro se haya perdido y NO debe inducir al usuario a duplicarlo.
+    await loadReports();
+    await refreshProfile();
+  }finally{submitButton.disabled=false;}
 }
 $("report-form").addEventListener("submit",saveReport);
 $("refresh-reports").addEventListener("click",loadReports);
 const categoryKey={wildlife:"categoryWildlife",plant:"categoryPlant",litter:"categoryLitter",water:"categoryWater",habitat:"categoryHabitat",other:"categoryOther"};
 async function loadReports(){
   if(!state.user?.emailVerified||!db)return;
-  const list=$("reports-list");list.replaceChildren();
+  const list=$("reports-list");list.textContent=state.lang==="es"?"Cargando observaciones…":"Loading observations…";
   try{
-    const q=query(collection(db,"observations"),where("uid","==",state.user.uid),orderBy("createdAt","desc"));
-    const snap=await getDocs(q);
-    if(snap.empty){list.innerHTML=`<p class="muted">${escapeHTML(t("noReports"))}</p>`;return;}
-    snap.forEach(d=>{
-      const r=d.data(),article=document.createElement("article");article.className="report-card";
+    // Usar la misma consulta simple que ya funciona en Mi colección.
+    // Sin orderBy: no requiere crear un índice compuesto de Firestore.
+    const rows=(await ownObservations()).filter(r=>r.kind!=="species");
+    list.replaceChildren();
+    if(!rows.length){list.textContent=t("noReports");return;}
+    rows.forEach(r=>{
+      const article=document.createElement("article");article.className="report-card";
       const h=document.createElement("h3");h.textContent=r.title||"";
       const badge=document.createElement("span");badge.className="unverified";badge.textContent=t("unverified");
-      const p=document.createElement("p");p.textContent=r.description||"";
+      const desc=document.createElement("p");desc.textContent=r.description||"";
       const meta=document.createElement("div");meta.className="report-meta";
       const cat=document.createElement("span");cat.textContent=t(categoryKey[r.category]||"categoryOther");
       const loc=document.createElement("span");loc.textContent=r.approximateLocation?`${t("locationLabel")}: ${r.approximateLocation}`:"";
-      const date=document.createElement("span");let dateText=t("noDate");if(r.createdAt?.toDate)dateText=r.createdAt.toDate().toLocaleDateString(state.lang==="es"?"es-PR":"en-US");date.textContent=dateText;
-      meta.append(cat,loc,date);article.append(h,badge,p,meta);list.append(article);
+      const date=document.createElement("span");let dateText=t("noDate");
+      if(r.createdAt?.toDate)dateText=r.createdAt.toDate().toLocaleDateString(state.lang==="es"?"es-PR":"en-US");
+      date.textContent=dateText;meta.append(cat,loc,date);article.append(h,badge,desc,meta);list.append(article);
     });
-  }catch(err){console.error(err);list.innerHTML=`<p class="status-message error">${escapeHTML(t("saveError"))}</p>`;}
+  }catch(err){
+    console.error("Firestore read observations:",err);
+    list.textContent=state.lang==="es"
+      ? "No se pudo mostrar la lista ("+(err?.code||"error")+"). Si acabas de guardar, no repitas la observación: verifica primero en Firebase."
+      : "Could not display the list ("+(err?.code||"error")+"). If you just saved, check Firebase before trying again.";
+  }
+}
+async function ownObservations(){if(!state.user?.emailVerified||!db)return [];const snap=await getDocs(query(collection(db,"observations"),where("uid","==",state.user.uid)));return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));}
+async function loadCollection(){const el=$("collection-list");if(!el)return;el.textContent="Cargando…";try{const rows=(await ownObservations()).filter(r=>r.kind==="species");el.replaceChildren();if(!rows.length){el.textContent="Todavía no has guardado especies. Busca una en EcoScan y pulsa Guardar en mi colección.";return;}rows.forEach(r=>{const card=document.createElement("article");card.className="report-card";const title=document.createElement("h3");title.textContent=r.title||"Especie";const p=document.createElement("p");p.textContent="Identificación tentativa · "+(r.scientificName||"");const a=document.createElement("a");a.href="https://www.inaturalist.org/taxa/"+encodeURIComponent(r.taxonId||"");a.target="_blank";a.rel="noopener noreferrer";a.textContent="Ver fuente científica";card.append(title,p,a);el.append(card);});}catch(e){console.error(e);el.textContent="Error cargando colección. Revisa conexión y permisos.";}}
+let ecoMap=null,ecoMarkers=null;
+async function loadEcoMap(){
+  const status=$("map-status");
+  const mapElement=$("eco-map");
+  if(!status||!mapElement||!state.user?.emailVerified||!db)return;
+  status.textContent=state.lang==="es"?"Consultando tus observaciones…":"Loading your observations…";
+  try{
+    const rows=(await ownObservations()).filter(r=>r.kind!=="species"&&r.coarseCoords&&Number.isFinite(r.coarseCoords.lat)&&Number.isFinite(r.coarseCoords.lng));
+    // No mostramos un mapa de mosaicos parcialmente vacíos cuando no hay registros.
+    if(!rows.length){
+      if(ecoMarkers)ecoMarkers.clearLayers();
+      mapElement.classList.add("hidden");
+      status.textContent=state.lang==="es"
+        ?"Aún no hay observaciones con ubicación autorizada. Registra una observación real en Mis observaciones, marca la casilla de ubicación y permite el GPS."
+        :"No observations with permitted location yet. Save a real observation, enable location, and allow GPS.";
+      return;
+    }
+    if(!window.L){
+      mapElement.classList.add("hidden");
+      status.textContent=state.lang==="es"?"No se pudo cargar el mapa. Comprueba la conexión a Internet.":"Could not load the map. Check your connection.";
+      return;
+    }
+    mapElement.classList.remove("hidden");
+    if(!ecoMap){
+      ecoMap=L.map("eco-map").setView([18.22,-66.45],9);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+        attribution:'&copy; OpenStreetMap contributors',maxZoom:18
+      }).addTo(ecoMap);
+      ecoMarkers=L.layerGroup().addTo(ecoMap);
+    }
+    ecoMarkers.clearLayers();
+    const bounds=[];
+    rows.forEach(r=>{
+      const coords=[r.coarseCoords.lat,r.coarseCoords.lng];
+      bounds.push(coords);
+      const marker=L.circleMarker(coords,{radius:9,color:"#137358",fillOpacity:.55});
+      const popup=document.createElement("div");
+      const strong=document.createElement("strong");strong.textContent=r.title||"Observación";
+      const desc=document.createElement("p");desc.textContent=state.lang==="es"?"Ubicación aproximada · Sin verificar":"Approximate location · Unverified";
+      popup.append(strong,desc);
+      marker.bindPopup(popup);
+      marker.addTo(ecoMarkers);
+    });
+    setTimeout(()=>{
+      ecoMap.invalidateSize(true);
+      if(bounds.length===1)ecoMap.setView(bounds[0],10);
+      else ecoMap.fitBounds(bounds,{padding:[24,24],maxZoom:11});
+    },200);
+    status.textContent=state.lang==="es"
+      ?rows.length+" observación(es) con ubicación aproximada. Los puntos no indican posiciones exactas."
+      :rows.length+" observation(s) with approximate location. Points are not exact.";
+  }catch(err){
+    console.error("EcoMapa records:",err);
+    mapElement.classList.add("hidden");
+    status.textContent=(state.lang==="es"?"No se pudieron consultar tus observaciones para EcoMapa. (":"Could not read observations for EcoMapa. (")+(err?.code||"error")+")";
+  }
 }
 async function profileRef(){return doc(db,"profiles",state.user.uid);}
 async function loadProfile(){
@@ -205,8 +340,11 @@ async function completeMission(id){
   if(!state.user?.emailVerified||!db)return;
   if(state.missions[id]){showToast(t("alreadyDone"));return;}
   if(id==="report"){
-    const snap=await getDocs(query(collection(db,"observations"),where("uid","==",state.user.uid)));
-    if(snap.empty){showToast(state.lang==="es"?"Guarda primero una observación real.":"Save a real observation first.");return;}
+    // Una especie guardada en Mi colección no cuenta como reporte de campo.
+    const rows=await ownObservations();
+    if(!rows.some(r=>r.kind!=="species")){
+      showToast(state.lang==="es"?"Guarda primero una observación real.":"Save a real observation first.");return;
+    }
   }
   if(id==="species"&&!$("species-results").children.length){showToast(state.lang==="es"?"Busca primero una especie.":"Search for a species first.");return;}
   try{
