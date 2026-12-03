@@ -77,3 +77,40 @@ La foto de portada es una fotografía alojada por Unsplash a través de una URL 
 - Firestore Security Rules: https://firebase.google.com/docs/firestore/security/get-started
 - iNaturalist API: https://api.inaturalist.org/v1/docs/
 - PWA: https://developer.mozilla.org/docs/Web/Progressive_web_apps
+
+Objetivo educativo
+EcoRadar es una aplicación educativa diseñada para fomentar el conocimiento y la protección de la biodiversidad.
+
+Mediante la ciencia ciudadana, los estudiantes pueden explorar información sobre diferentes especies, registrar observaciones y desarrollar conciencia ambiental.
+
+El proyecto busca integrar la tecnología, la programación y la educación ambiental.
+
+Tecnologías utilizadas
+HTML
+CSS
+JavaScript
+Firebase Authentication
+Cloud Firestore
+API pública de iNaturalist
+Progressive Web App (PWA)
+Desarrolladores
+Proyecto educativo desarrollado por estudiantes como parte de una iniciativa de programación y tecnología educativa por estos estudiantes: 
+Christian Yandel Marcial Santiago	
+Camila A Quinones Torres		
+Katherine Mercado Muñiz		
+Anthony Torres Morales		
+Jadiel Rodríguez			
+Alan Jael Vega Lucena		
+Christian Emanuel González		
+José Velázquez Matos		
+Dylan Vélez Pacheco			
+Deriel Torres Vega	
+
+
+Demostración de EcoRadar
+Enlace de la aplicación: [PENDIENTE DE AÑADIR]
+
+Código fuente
+El código fuente está disponible en GitHub:
+
+https://github.com/radiya23-cyber/Ecoyadar
